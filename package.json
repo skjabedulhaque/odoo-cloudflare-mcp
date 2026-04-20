@@ -1,0 +1,35 @@
+{
+  "name": "odoo-cloudflare-mcp",
+  "version": "1.0.0",
+  "description": "MCP Server to manage any Odoo website from Claude.ai via Model Context Protocol",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "odoo",
+    "mcp",
+    "claude",
+    "model-context-protocol",
+    "ai",
+    "cloudflare",
+    "cms",
+    "blog"
+  ],
+  "author": "SK Jabedul Haque <skjabedulhaque@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/skjabedulhaque/odoo-cloudflare-mcp"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "express": "^4.19.2",
+    "zod": "^3.23.8"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
