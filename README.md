@@ -1,146 +1,165 @@
-# Odoo MCP Server
+# 🔗 odoo-cloudflare-mcp
 
-> 🌐 Built & running in production at **[currentaffair.today](https://www.currentaffair.today)**
+> **Connect Claude.ai to any Odoo CMS — manage blogs, SEO, pages & more via natural language.**  
+> Deployed on Cloudflare Workers. No Python. No local setup. Just deploy and talk.
 
-**Connect Claude.ai directly to your Odoo website** — manage blog posts, update SEO fields, list pages, search records, and more — all through natural language in Claude.ai, without ever opening a browser.
-
-Built with the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) SDK.
-
----
-
-## ✨ What It Does
-
-Once connected, you can say things like:
-
-- *"Show me the last 10 published posts on my site"*
-- *"Create a new blog post titled 'Best SIP Calculators 2026' in the Finance category and save it as draft"*
-- *"Update the meta description of page ID 55"*
-- *"Find all pages with 'calculator' in the URL"*
-- *"List all blog categories"*
-
-Claude handles the rest — no code, no browser, no manual Odoo navigation.
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat&logo=cloudflare&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-HTTP%20Streamable-6BA54A?style=flat)
+![Claude.ai](https://img.shields.io/badge/Claude.ai-Compatible-orange?style=flat)
+![JavaScript](https://img.shields.io/badge/Language-JavaScript-yellow?style=flat&logo=javascript)
+![License](https://img.shields.io/badge/License-MIT-blue?style=flat)
 
 ---
 
-## 🛠 Available Tools
+## 🤔 What Is This?
 
-| Tool | Description |
-|------|-------------|
-| `get_site_info` | Site stats — total pages, posts, published/draft counts |
-| `list_blogs` | List all blog categories |
-| `list_blog_posts` | List posts with filters (published/draft, keyword search) |
-| `get_blog_post` | Full content + SEO fields for a post |
-| `create_blog_post` | Create a new post (with optional publish) |
-| `update_blog_post` | Edit content, SEO fields, or publish status |
-| `delete_blog_post` | Permanently delete a post (requires confirmation) |
-| `list_pages` | All website pages with URLs and meta fields |
-| `update_page_seo` | Update page meta title/description/keywords |
-| `list_menus` | Navigation menu structure |
-| `list_images` | Media library images |
-| `list_blog_tags` | Blog tags with categories |
-| `odoo_search` | Advanced: search any Odoo model |
-| `odoo_write` | Advanced: update any Odoo record |
-| `get_activity_log` | View recent tool activity (requires Cloudflare KV) |
-| `log_task_done` | Manually log a completed task |
+Most Odoo MCP servers require Python, uvx, local installation, and complex config.
+
+**This one doesn't.**
+
+`odoo-cloudflare-mcp` runs on **Cloudflare Workers** — meaning it's:
+- 🌍 Remote (accessible from anywhere, including Claude.ai)
+- ⚡ Always on (no local machine needed)
+- 🔒 Secure (API key auth, no exposed credentials)
+- 🚀 Free to deploy (Cloudflare Workers free tier)
+
+Just deploy once → connect to Claude.ai → start managing your Odoo in plain English.
 
 ---
 
-## 🚀 Setup
+## ✨ What Can You Do?
 
-### Step 1 — Get Your Odoo API Key
+Once connected, you can talk to Claude like this:
 
-1. Go to **Settings → Technical → API Keys** in your Odoo admin
-2. Click **New**, name it (e.g. `Claude MCP Access`)
-3. Copy the generated key — this is your `ODOO_PASS`
-
-> If you don't see the Technical menu: **Settings → Activate Developer Mode**, then reload.
-
----
-
-### Step 2 — Deploy to Railway (Free)
-
-1. Fork this repo on GitHub
-2. Go to [railway.app](https://railway.app) → **New Project → Deploy from GitHub Repo**
-3. Select your fork
-4. Go to **Variables** tab and add all env vars (see `.env.example`)
-5. After deploy, copy your Railway URL (e.g. `https://odoo-mcp-production-xxxx.up.railway.app`)
-
-**Alternative:** [Render.com](https://render.com) works the same way — free tier available.
-
----
-
-### Step 3 — Connect to Claude.ai
-
-1. Go to **Claude.ai → Settings → Integrations**
-2. Click **Add MCP Server**
-3. Fill in:
-   - **Name:** My Odoo Site
-   - **URL:** `https://your-railway-url.up.railway.app/mcp`
-   - **Auth (Bearer Token):** your `MCP_SECRET` value
-4. Save and start chatting!
-
----
-
-## ⚙️ Environment Variables
-
-Copy `.env.example` to `.env` and fill in your values:
-
-```env
-# Required
-ODOO_URL=https://your-odoo-site.com
-ODOO_DB=your_database_name
-ODOO_USER=your@email.com
-ODOO_PASS=your_api_key_or_password
-MCP_SECRET=any_random_secret_string
-
-# Optional — Cloudflare KV for activity logging
-CF_ACCOUNT_ID=
-CF_API_TOKEN=
-CF_KV_NAMESPACE_ID=
-
-PORT=3000
+```
+"Write a blog post about gold prices and publish it"
+"Update the meta title and description for my homepage"
+"Find all posts missing schema markup"
+"Show me posts with no cover image"
+"Bulk update SEO for all calculator pages"
+"Purge Cloudflare cache for these 5 URLs"
+"Submit my sitemap to Google Search Console"
 ```
 
-> ⚠️ Never commit your `.env` file to Git. Use environment variables in your hosting platform.
+**No code. No dashboard. Just natural language.**
 
 ---
 
-## 🐳 Docker (Optional)
+## 🛠 Features
 
-```dockerfile
-FROM node:20-alpine
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
-EXPOSE 3000
-CMD ["node", "server.js"]
-```
+### 📝 Blog & Content Management
+- Create, update, publish, unpublish blog posts
+- Bulk patch multiple posts at once
+- Schedule posts for future publishing
+- Move posts between categories
+- Upload cover images from URL
+
+### 🔍 SEO Tools
+- Bulk update meta title, description, keywords
+- Find posts missing SEO, schema, cover image, internal links
+- Detect duplicate meta tags
+- Auto-generate missing meta descriptions
+- Full site SEO audit
+
+### 📊 Schema & Structured Data
+- Inject JSON-LD schema into posts and pages
+- Validate schema markup
+- Bulk schema find & replace
+
+### ☁️ Cloudflare Integration
+- Purge cache (specific URLs or entire zone)
+- Manage DNS records
+- Deploy and patch Workers
+- Manage KV namespaces
+- Get traffic analytics
+
+### 🔎 Google Search Console
+- Request indexing for URLs
+- Get top pages, queries, impressions
+- Submit sitemaps
+- Check crawl status
+
+### 📈 Bing Webmaster Tools
+- Submit URLs to Bing
+- Get keyword stats
+- Manage sitemaps
+
+### 🗃 Odoo Direct Access
+- Search, create, update, delete any Odoo model record
+- Execute custom Python code
+- Access any model fields
+
+---
+
+## 🚀 Deploy in 5 Minutes
+
+### Prerequisites
+- Cloudflare account (free)
+- Odoo instance with API access
+- Node.js installed
+
+### Step 1 — Clone & Install
 
 ```bash
-docker build -t odoo-mcp .
-docker run -p 3000:3000 --env-file .env odoo-mcp
+git clone https://github.com/skjabedulhaque/odoo-cloudflare-mcp.git
+cd odoo-cloudflare-mcp
+npm install
 ```
 
+### Step 2 — Configure
+
+```bash
+cp wrangler.example.toml wrangler.toml
+```
+
+Edit `wrangler.toml`:
+```toml
+name = "odoo-mcp"
+main = "src/index.js"
+compatibility_date = "2024-01-01"
+```
+
+### Step 3 — Add Secrets
+
+```bash
+wrangler secret put ODOO_URL
+# Enter: https://your-odoo-instance.com
+
+wrangler secret put ODOO_API_KEY
+# Enter: your-odoo-api-key
+
+wrangler secret put ODOO_DB
+# Enter: your-database-name
+```
+
+### Step 4 — Deploy
+
+```bash
+wrangler deploy
+```
+
+Your MCP endpoint will be live at:
+```
+https://odoo-mcp.YOUR-SUBDOMAIN.workers.dev/mcp
+```
+
+### Step 5 — Connect to Claude.ai
+
+1. Go to **Claude.ai → Settings → Integrations**
+2. Click **Add Integration**
+3. Enter your Worker URL: `https://odoo-mcp.YOUR-SUBDOMAIN.workers.dev/mcp`
+4. Done ✅
+
 ---
 
-## 🔒 Security
+## ⚙️ Transport
 
-- Always set `MCP_SECRET` in production
-- Use Odoo API Keys instead of your login password
-- Never expose your `.env` file
-- Railway and Render encrypt environment variables at rest
+This server uses **HTTP Streamable** transport — the current MCP standard (SSE is deprecated as of MCP spec 2025-03-26).
 
----
-
-## 🐛 Troubleshooting
-
-| Problem | Solution |
-|---------|----------|
-| `Odoo auth failed` | Check `ODOO_DB`, `ODOO_USER`, `ODOO_PASS` |
-| `Unauthorized` | Make sure `MCP_SECRET` matches in Claude.ai |
-| Tools not appearing | Check Railway deployment logs |
-| Session expired | Server auto-reconnects — normal behavior |
+Works with:
+- Claude.ai (native MCP integration)
+- n8n (HTTP Streamable transport)
+- Any MCP-compatible client
 
 ---
 
@@ -148,17 +167,63 @@ docker run -p 3000:3000 --env-file .env odoo-mcp
 
 ```
 odoo-cloudflare-mcp/
-├── server.js        ← Main MCP server
-├── package.json     ← Dependencies
-├── .env.example     ← Environment variable template
-└── README.md        ← This file
+├── src/
+│   ├── index.js          # Main Worker entry point
+│   ├── tools/
+│   │   ├── blog.js       # Blog & content tools
+│   │   ├── seo.js        # SEO audit tools
+│   │   ├── cloudflare.js # CF API tools
+│   │   ├── gsc.js        # Google Search Console
+│   │   └── odoo.js       # Raw Odoo CRUD
+│   └── utils/
+│       └── fetch.js      # Auth helpers
+├── wrangler.example.toml
+├── package.json
+└── README.md
 ```
+
+---
+
+## 🔐 Security
+
+- All credentials stored as **Cloudflare Worker Secrets** (encrypted at rest)
+- Never exposed in code or logs
+- Odoo API key scoped to your instance only
+- HTTPS enforced by Cloudflare
+
+---
+
+## 🆚 vs Other Odoo MCP Servers
+
+| Feature | This Repo | ivnvxd/mcp-server-odoo |
+|---|---|---|
+| Transport | HTTP Streamable ✅ | Local stdio only |
+| Deployment | Cloudflare Workers ✅ | Local machine required |
+| Claude.ai compatible | ✅ | ❌ (needs local setup) |
+| No Python required | ✅ | ❌ requires uvx/Python |
+| Always online | ✅ | Only when your PC is on |
+| Free hosting | ✅ CF free tier | ❌ |
+| CMS-specific tools | ✅ 100+ tools | Basic CRUD only |
 
 ---
 
 ## 🤝 Contributing
 
-Pull requests welcome! If you add new Odoo tools or improve the server, feel free to open a PR.
+PRs welcome! Especially for:
+- New Odoo module support (eCommerce, HR, CRM)
+- Additional GSC / analytics tools
+- Better error handling
+- Tests
+
+---
+
+## 👤 Author
+
+**SK Jabedul Haque** — Founder, [currentaffair.today](https://www.currentaffair.today)  
+Built this to automate an entire Odoo CMS using Claude.  
+I really needed money but still trying to become a Full-Time Open-Sourcerer.
+
+GitHub: [@skjabedulhaque](https://github.com/skjabedulhaque)
 
 ---
 
@@ -168,4 +233,4 @@ MIT — free to use, modify, and distribute.
 
 ---
 
-**Built by [SK Jabedul Haque](https://github.com/skjabedulhaque)** — running in production at [currentaffair.today](https://www.currentaffair.today)
+⭐ **If this saved you time, please star the repo. It means a lot.**
