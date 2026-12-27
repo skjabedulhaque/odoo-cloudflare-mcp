@@ -62,3 +62,7 @@ The gateway and Odoo cannot participate in one distributed transaction. A runtim
 
 ## Initial tenancy boundary
 The first workspace model maps one Cloudflare Access subject to one workspace. It isolates individual identities but does not yet implement organization membership, invitations or team RBAC. Do not treat this release as a complete collaborative tenancy system.
+
+## Readiness and external dependencies
+
+`GET /health` is a liveness endpoint. `GET /health/ready` is a configuration/readiness endpoint: it checks the D1 binding, authorization Service Binding, resource/issuer URLs, Access settings, encryption-key format and Odoo host allowlist. It deliberately does not make a real Odoo request. The dashboard's connection-test action performs the tenant-specific Odoo read after a user configures their own connection.

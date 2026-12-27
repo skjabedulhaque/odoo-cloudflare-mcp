@@ -14,7 +14,9 @@
     "db:migrate:remote": "wrangler d1 migrations apply odoo-gateway --remote",
     "typecheck": "wrangler types && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:worker": "vitest run --config vitest.worker.config.ts",
+    "check": "npm run doctor && npm run typecheck && npm test && npm run test:worker && npm run build:dry-run"
   },
   "engines": {
     "node": ">=24"
@@ -28,8 +30,9 @@
   },
   "devDependencies": {
     "typescript": "^6.0.0",
-    "vitest": "^3.2.4",
-    "wrangler": "^4.52.0"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.52.0",
+    "@cloudflare/vitest-plugin": "^1.13.2"
   },
   "license": "MIT",
   "repository": {

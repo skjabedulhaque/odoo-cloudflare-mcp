@@ -93,7 +93,12 @@ async function legacyCall(
     error?: { message?: string };
   };
   const session = authData?.result;
-  if (!authResponse.ok || !session?.uid || !session.session_id) {
+  if (
+    !authResponse.ok ||
+    !Number.isInteger(session?.uid) || Number(session?.uid) < 1 ||
+    typeof session?.session_id !== "string" ||
+    !/^[A-Za-z0-9_-]{16,256}$/.test(session.session_id)
+  ) {
     throw new OdooApiError("Legacy Odoo authentication failed. Check the bot user, database and API key.", "ODOO_AUTH_FAILED", authResponse.status);
   }
 
@@ -122,7 +127,7 @@ async function legacyCall(
   if (!response.ok || data?.error) {
     const name = data?.error?.data?.name ?? "ODOO_RPC_ERROR";
     throw new OdooApiError(
-      "Legacy Odoo request failed: " + (data?.error?.message ?? "HTTP " + response.status),
+      "Legacy Odoo request failed (HTTP " + response.status + "). Verify model permissions and the connection.",
       name,
       response.status,
     );

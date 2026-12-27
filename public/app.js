@@ -13,7 +13,32 @@ function renderHealth(statuses,total) { const colors={success:'#22aa83',error:'#
 function renderTools(rows) { if(!rows.length){$('#tool-chart').innerHTML='<div class="chart-loading">No tool executions yet.</div>';return;} const max=Math.max(1,...rows.map(x=>Number(x.count))); $('#tool-chart').innerHTML=rows.slice(0,6).map(x=>'<div class="bar-row"><span>'+esc(x.name)+'</span><div class="bar-track"><div class="bar-fill" style="width:'+(Number(x.count)/max*100)+'%"></div></div><b class="bar-count">'+fmt(x.count)+'</b></div>').join(''); }
 async function loadOverview() { const d=await api('/api/overview?days='+state.days),s=d.summary||{}; $('#metric-requests').textContent=fmt(s.totalRequests);$('#metric-success').textContent=Number(s.successRate||0).toFixed(1)+'%';$('#metric-failures').textContent=fmt(s.failures);$('#metric-latency').textContent=fmt(s.averageLatencyMs)+' ms';$('#metric-success-detail').textContent=fmt((d.statuses.find(x=>x.name==='success')||{}).count)+' calls';$('#period-label').textContent=state.days+' DAYS';chart(d.timeline||[]);renderHealth(d.statuses||[],Number(s.totalRequests||0));renderTools(d.tools||[]);renderRows(d.recent||[],'#recent-activity'); }
 async function loadConnections() { const d=await api('/api/connections'),rows=d.connections||[];$('#connection-count').textContent=rows.filter(x=>x.status==='active').length;if(!rows.length){$('#connection-list').innerHTML='<div class="panel empty-state">No Odoo connections yet. Add a connection to begin.</div>';return;}$('#connection-list').innerHTML=rows.map(x=>'<article class="connection-card"><div class="connection-head"><div class="connection-mark">◈</div><div><b>'+esc(x.label)+'</b><small>'+esc(x.base_url)+'</small></div><span class="connection-state">'+badge(x.status)+'</span></div><div class="connection-meta"><div><span>DATABASE</span><b>'+esc(x.database_name)+'</b></div><div><span>API MODE</span><b>'+(x.api_mode==='json2'?'Odoo JSON-2':'Legacy JSON-RPC')+'</b></div><div><span>LAST USED</span><b>'+esc(date(x.last_used_at))+'</b></div><div><span>CREDENTIAL</span><b>Encrypted · hidden</b></div></div><div class="connection-actions"><button class="small-action test-connection" data-id="'+esc(x.id)+'">Test connection</button><button class="small-action danger revoke-connection" data-id="'+esc(x.id)+'">Revoke</button></div></article>').join(''); }
-async function loadApprovals() { const d=await api('/api/approvals'),rows=d.approvals||[];$('#approval-count').textContent=rows.filter(x=>x.status==='pending').length;if(!rows.length){$('#approval-list').innerHTML='<tr><td colspan="6" class="empty-row">No approval requests.</td></tr>';return;}$('#approval-list').innerHTML=rows.map(x=>'<tr><td class="approval-summary">'+esc(x.summary)+'<br><small>'+esc(x.reason||'')+'</small></td><td>'+esc(x.action_type)+'</td><td>'+esc(x.requested_by)+'</td><td>'+esc(date(x.expires_at))+'</td><td>'+badge(x.status)+'</td><td>'+(x.status==='pending'?'<div class="approval-actions"><button class="approve-button" data-id="'+esc(x.id)+'">Approve</button><button class="reject-button" data-id="'+esc(x.id)+'">Reject</button></div>':'—')+'</td></tr>').join(''); }
+async function loadApprovals() {
+  const d = await api('/api/approvals');
+  const rows = d.approvals || [];
+  $('#approval-count').textContent = rows.filter(x => x.status === 'pending').length;
+  if (!rows.length) {
+    $('#approval-list').innerHTML = '<tr><td colspan="6" class="empty-row">No approval requests.</td></tr>';
+    return;
+  }
+  $('#approval-list').innerHTML = rows.map(x => {
+    const proposalReady = Boolean(x.proposal);
+    const proposalDetails = proposalReady
+      ? '<details class="approval-proposal"><summary>Review exact changes</summary><div class="proposal-model">' +
+        esc(x.proposal.model) + ' · Records ' + esc((x.proposal.recordIds || []).join(', ')) +
+        '</div><pre>' + esc(JSON.stringify(x.proposal.values || {}, null, 2)) + '</pre></details>'
+      : '<small class="proposal-error">Proposal cannot be decrypted; approval is disabled.</small>';
+    const actions = x.status === 'pending'
+      ? '<div class="approval-actions">' +
+        '<button class="approve-button" data-id="' + esc(x.id) + '"' + (proposalReady ? '' : ' disabled') + '>Approve</button>' +
+        '<button class="reject-button" data-id="' + esc(x.id) + '">Reject</button></div>'
+      : '—';
+    return '<tr><td class="approval-summary">' + esc(x.summary) + '<br><small>' + esc(x.reason || '') + '</small>' +
+      proposalDetails + '</td><td>' + esc(x.action_type) + '</td><td>' + esc(x.requested_by) +
+      '</td><td>' + esc(date(x.expires_at)) + '</td><td>' + badge(x.status) +
+      '</td><td>' + actions + '</td></tr>';
+  }).join('');
+}
 async function loadEvents() { const d=await api('/api/overview?days='+state.days);renderRows(d.events||d.recent||[],'#event-list',true); }
 async function loadPage(p) { const allowed=['dashboard','connections','approvals','activity'];state.page=allowed.includes(p)?p:'dashboard';document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===state.page));document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('active',x.dataset.view===state.page));const titles={dashboard:['Gateway overview','Operational health, security posture and request activity across your Odoo connections.'],connections:['Odoo connections','Manage trusted ERP endpoints and encrypted API credentials.'],approvals:['Write approvals','Review every requested change before it reaches your Odoo database.'],activity:['Request explorer','Inspect the gateway audit trail without exposing record payloads or credentials.']};$('#page-title').textContent=titles[state.page][0];$('#crumb-current').textContent=titles[state.page][0];$('#page-subtitle').textContent=titles[state.page][1];try{if(state.page==='dashboard')await loadOverview();if(state.page==='connections')await loadConnections();if(state.page==='approvals')await loadApprovals();if(state.page==='activity')await loadEvents();$('#notice-bar').hidden=true;}catch(e){notice(e.message);} }
 function openModal(){$('#connection-modal').showModal();}function closeModal(){$('#connection-modal').close();}

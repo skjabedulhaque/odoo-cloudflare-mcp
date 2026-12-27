@@ -80,6 +80,25 @@ function withSecurityHeaders(response: Response): Response {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+function isConfiguredHttpsUrl(value: string | undefined): boolean {
+  if (!value || /REPLACE_WITH|YOUR-TEAM|example\.com|example\.test/i.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+function isConfiguredOdooAllowlist(value: string | undefined): boolean {
+  if (!value?.trim()) return false;
+  const hosts = value.split(",").map((host) => host.trim()).filter(Boolean);
+  return hosts.length > 0 && hosts.every((host) =>
+    !/REPLACE_WITH|example\.com|example\.test|YOUR-TEAM/i.test(host) &&
+    !host.includes("://") && !host.includes("/") && !host.includes(":") && !host.includes("*")
+  );
+}
+
 function assertGatewayHost(request: Request, workerEnv: Env): Response | null {
   const allowed = workerEnv.GATEWAY_HOSTS.split(",").map((host) => host.trim().toLowerCase()).filter(Boolean);
   const hostname = new URL(request.url).hostname.toLowerCase();
@@ -264,11 +283,43 @@ async function dashboardApi(request: Request, workerEnv: Env): Promise<Response>
 
   if (path === "/api/approvals" && request.method === "GET") {
     const rows = await workerEnv.DB.prepare(
-      `SELECT id, connection_id, requested_by, action_type, summary, reason, status, expires_at, created_at
+      `SELECT id, connection_id, requested_by, action_type, payload_ciphertext, summary, reason, status, expires_at, created_at
          FROM pending_approvals WHERE tenant_id = ?
          ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 50`
-    ).bind(tenantId).all();
-    return json({ approvals: rows.results });
+    ).bind(tenantId).all<{
+      id: string; connection_id: string; requested_by: string; action_type: string;
+      payload_ciphertext: string; summary: string; reason: string; status: string;
+      expires_at: string; created_at: string;
+    }>();
+
+    // An approver must see the exact proposed values, not just a list of field names.
+    // The payload remains encrypted at rest and is returned only to this Access-authenticated tenant.
+    const approvals = await Promise.all(rows.results.map(async (row) => {
+      try {
+        const payload = JSON.parse(await decryptSecret(
+          row.payload_ciphertext,
+          workerEnv.CREDENTIAL_ENCRYPTION_KEY,
+        )) as { model?: string; recordIds?: number[]; values?: Record<string, unknown> };
+        return {
+          id: row.id, connection_id: row.connection_id, requested_by: row.requested_by,
+          action_type: row.action_type, summary: row.summary, reason: row.reason,
+          status: row.status, expires_at: row.expires_at, created_at: row.created_at,
+          proposal: {
+            model: payload.model ?? "unknown",
+            recordIds: Array.isArray(payload.recordIds) ? payload.recordIds : [],
+            values: payload.values && typeof payload.values === "object" ? payload.values : {},
+          },
+        };
+      } catch {
+        return {
+          id: row.id, connection_id: row.connection_id, requested_by: row.requested_by,
+          action_type: row.action_type, summary: row.summary, reason: row.reason,
+          status: row.status, expires_at: row.expires_at, created_at: row.created_at,
+          proposal: null,
+        };
+      }
+    }));
+    return json({ approvals });
   }
 
   const approvalAction = path.match(/^\/api\/approvals\/([0-9a-f-]+)\/(approve|reject)$/i);
@@ -285,9 +336,10 @@ async function dashboardApi(request: Request, workerEnv: Env): Promise<Response>
     if (approval.status !== "pending") return json({ error: "Approval is already " + approval.status + "." }, 409);
 
     if (decision === "reject") {
-      await workerEnv.DB.prepare(
+      const rejected = await workerEnv.DB.prepare(
         "UPDATE pending_approvals SET status = 'rejected', approved_by = ?, completed_at = datetime('now') WHERE id = ? AND tenant_id = ? AND status = 'pending'"
       ).bind(identity.subject, approvalId, tenantId).run();
+      if (!rejected.meta.changes) return json({ error: "Approval was already processed." }, 409);
       await bestEffortAudit(workerEnv, {
         tenantId, userId: identity.subject, connectionId: approval.connection_id,
         toolName: "approval_reject", operation: "odoo.update", status: "blocked",
@@ -339,15 +391,56 @@ async function dashboardApi(request: Request, workerEnv: Env): Promise<Response>
 export default {
   async fetch(request: Request, workerEnv: RuntimeEnv, context: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/health") {
+    if (url.pathname === "/health" || url.pathname === "/health/live") {
       return withSecurityHeaders(json({ service: "odoo-mcp-gateway", status: "ok", version: "2.0.0" }));
+    }
+
+    if (url.pathname === "/health/ready") {
+      const checks: Record<string, boolean> = {
+        gatewayHosts: Boolean(workerEnv.GATEWAY_HOSTS?.trim()) &&
+          !/example\\.com|REPLACE_WITH/i.test(workerEnv.GATEWAY_HOSTS),
+        resourceUrl: isConfiguredHttpsUrl(workerEnv.MCP_SERVER_URL),
+        authorizationUrl: isConfiguredHttpsUrl(workerEnv.AUTH_SERVER_URL),
+        accessIdentity: Boolean(
+          workerEnv.CF_ACCESS_TEAM_DOMAIN && workerEnv.CF_ACCESS_AUD_CONSOLE &&
+          !/YOUR-TEAM|REPLACE_WITH|example\\.com/i.test(workerEnv.CF_ACCESS_TEAM_DOMAIN + workerEnv.CF_ACCESS_AUD_CONSOLE),
+        ),
+        odooAllowlist: isConfiguredOdooAllowlist(workerEnv.ODOO_HOST_ALLOWLIST),
+        encryptionKey: /^[a-fA-F0-9]{64}$/.test(workerEnv.CREDENTIAL_ENCRYPTION_KEY ?? ""),
+        authorizationBinding: typeof workerEnv.AUTH_SERVER?.validateToken === "function",
+        database: false,
+      };
+      try {
+        await workerEnv.DB.prepare("SELECT 1 AS ok").first();
+        checks.database = true;
+      } catch (error) {
+        console.error(JSON.stringify({ event: "readiness_database_check_failed", name: error instanceof Error ? error.name : "UnknownError" }));
+      }
+      const ready = Object.values(checks).every(Boolean);
+      return withSecurityHeaders(json({
+        service: "odoo-mcp-gateway",
+        status: ready ? "ready" : "not_ready",
+        checks,
+      }, ready ? 200 : 503));
     }
 
     const hostError = assertGatewayHost(request, workerEnv);
     if (hostError) return withSecurityHeaders(hostError);
 
     if (url.pathname.startsWith("/api/")) {
-      return withSecurityHeaders(await dashboardApi(request, workerEnv));
+      try {
+        return withSecurityHeaders(await dashboardApi(request, workerEnv));
+      } catch (error) {
+        const requestId = crypto.randomUUID();
+        console.error(JSON.stringify({
+          event: "dashboard_api_error",
+          requestId,
+          path: url.pathname,
+          method: request.method,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        }));
+        return withSecurityHeaders(json({ error: "The gateway could not complete this request.", requestId }, 500));
+      }
     }
 
     if (

@@ -71,16 +71,32 @@ export function validateOdooBaseUrl(raw: string, allowlist: string): string {
   }
   const allowedHosts = allowlist.split(",").map((host) => host.trim().toLowerCase()).filter(Boolean);
   if (!allowedHosts.length) throw new Error("ODOO_HOST_ALLOWLIST must contain explicitly trusted hostnames.");
+
+  // The allowlist accepts hostnames only: no schemes, paths, ports, wildcards or credentials.
+  for (const allowedHost of allowedHosts) {
+    if (
+      allowedHost.includes("://") || allowedHost.includes("/") || allowedHost.includes(":") ||
+      allowedHost.includes("*") || allowedHost === "localhost" || allowedHost.endsWith(".localhost") ||
+      /^[0-9.]+$/.test(allowedHost)
+    ) {
+      throw new Error("ODOO_HOST_ALLOWLIST entries must be exact public DNS hostnames without scheme, port or wildcard.");
+    }
+  }
+
   const host = url.hostname.toLowerCase();
   if (
     url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
     (url.port && url.port !== "443") || !allowedHosts.includes(host) ||
     host === "localhost" || host.endsWith(".localhost") ||
-    /^[0-9.]+$/.test(host) || host.includes(":")
+    /^[0-9.]+$/.test(host) || host.includes(":") ||
+    url.pathname.includes("\\")
   ) {
     throw new Error("Odoo URL must use HTTPS and an exact hostname in ODOO_HOST_ALLOWLIST.");
   }
-  return url.origin;
+
+  // Preserve an Odoo reverse-proxy subpath instead of silently dropping it.
+  const basePath = url.pathname.replace(/\/+$/, "");
+  return url.origin + basePath;
 }
 
 export function validateWriteValues(model: AllowedModel, values: Record<string, unknown>): Record<string, unknown> {
