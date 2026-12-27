@@ -161,7 +161,7 @@ export function createGatewayMcpServer(): McpServer {
       inputSchema: {
         connectionId: z.string().uuid(), model: allowedModelSchema,
         recordIds: z.array(z.number().int().positive()).min(1).max(20),
-        values: z.record(z.unknown()), reason: z.string().min(8).max(500),
+        values: z.record(z.string(), z.unknown()), reason: z.string().min(8).max(500),
       },
     },
     async ({ connectionId, model, recordIds, values, reason }) => {
