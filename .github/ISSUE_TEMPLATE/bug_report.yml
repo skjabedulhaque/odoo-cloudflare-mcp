@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a reproducible defect in Odoo MCP Gateway.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include passwords, API keys, OAuth tokens, Access JWTs, customer records, or unredacted production logs.
+  - type: input
+    id: version
+    attributes:
+      label: Gateway version or commit
+      description: Release tag or commit SHA.
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - OAuth / authorization Worker
+        - MCP resource Worker
+        - Admin console
+        - Odoo JSON-2 adapter
+        - Legacy JSON-RPC adapter
+        - D1 / migrations
+        - Documentation / setup
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Node.js, Wrangler, Cloudflare compatibility date, and Odoo major version (do not include hostname or credentials).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Provide a minimal, sanitized reproduction.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs
+      description: Remove tokens, API keys, personal data, record values, and internal hostnames.

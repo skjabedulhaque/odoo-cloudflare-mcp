@@ -1,88 +1,132 @@
 # Odoo MCP Gateway
 
-Security-first, Cloudflare-native Model Context Protocol gateway for Odoo.
+[![CI](https://github.com/skjabedulhaque/odoo-cloudflare-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/skjabedulhaque/odoo-cloudflare-mcp/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-V2 replaces the Express server and shared Odoo session model with split Workers: an OAuth authorization service, an OAuth-protected MCP resource server, D1 storage and an Access-protected admin console.
+**A self-hosted, Cloudflare-native Model Context Protocol (MCP) gateway for Odoo ERP.**
 
-> V2 is an initial, deliberately constrained security foundation. It is not a drop-in port of every legacy tool. Test against a non-production Odoo database before production use.
+Connect MCP-compatible AI clients to a controlled subset of Odoo through an OAuth 2.1-protected gateway. The project focuses on secure credential storage, scoped ERP access, human-reviewed writes, and auditable operations.
 
-## Capabilities
-- Cloudflare Workers and MCP SDK v2 over Streamable HTTP.
-- OAuth 2.1 authorization, PKCE validation, browser-bound consent and resource-bound tokens.
-- Cloudflare Access JWT verification for the console and authorization page using separate audiences.
-- AES-256-GCM encryption for Odoo API keys and pending write payloads.
-- Workspace-scoped D1 connections, approval records and minimal audit events.
-- Strict model, field, domain, operation and result-size allowlists.
-- Human approval for all Odoo writes.
-- Odoo JSON-2 and per-request legacy JSON-RPC.
-- Operational console for request volume, outcomes, latency, connections, approvals and audit activity.
+It is designed for teams that want to connect their own Odoo instance. The repository's CI uses synthetic credentials, mocked Odoo responses, and Cloudflare's local Workers runtime; it does not require access to a live Odoo account.
 
-## Initial MCP tools
-| Tool | Purpose | Scope |
+## What it provides
+
+- **MCP over Streamable HTTP** on Cloudflare Workers.
+- **OAuth 2.1 authorization** with PKCE, resource-bound tokens, and a separate authorization Worker.
+- **Cloudflare Access** for the administration console and authorization consent page.
+- **Encrypted connection credentials** using AES-256-GCM before persistence in D1.
+- **Scoped Odoo tools** with explicit model, field, filter, and result-size policies.
+- **Human-reviewed write requests**: MCP tools queue changes; a console operator reviews the proposed values before execution.
+- **Audit events** for tool execution, status, latency, and approval activity.
+- **Two Odoo API adapters**: JSON-2 and request-scoped legacy JSON-RPC.
+- **Self-validation** with a configuration doctor, mocked Odoo contract tests, local D1 migration tests, Worker-runtime tests, and dry-run builds.
+
+## Current tool catalogue
+
+| MCP tool | Purpose | Required scope |
 |---|---|---|
-| gateway_whoami | Authenticated workspace and scopes | Valid token |
-| odoo_list_connections | List active connections without secrets | odoo:read |
-| odoo_search_records | Search approved records | odoo:read |
-| odoo_get_record | Read one approved record | odoo:read |
-| odoo_request_update | Queue an update for approval | odoo:write |
+| `gateway_whoami` | Show the authenticated workspace identity and granted scopes | Valid gateway token |
+| `odoo_list_connections` | List active connections without returning secrets | `odoo:read` |
+| `odoo_search_records` | Search approved Odoo records | `odoo:read` |
+| `odoo_get_record` | Read an approved record by ID | `odoo:read` |
+| `odoo_request_update` | Queue a change for human approval | `odoo:write` |
 
-Only res.partner and crm.lead are enabled initially. See src/lib/policy.ts for field and filter allowlists. Arbitrary model/method execution and server-side Python are not exposed.
+The initial model allowlist contains:
 
-## Deployment hostnames
-- mcp.example.com: MCP endpoint; do not put an interactive Cloudflare Access login in front of it.
-- auth.example.com: OAuth issuer; protect only /authorize with Cloudflare Access.
-- console.example.com: admin console and API; protect the whole hostname with Cloudflare Access.
+- `res.partner`
+- `crm.lead`
 
-Use separate Cloudflare Access AUD values for the console and consent page. Configure MCP_SERVER_URL, AUTH_SERVER_URL, GATEWAY_HOSTS, ODOO_HOST_ALLOWLIST, CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD_CONSOLE, CF_ACCESS_AUD_AUTH and ISSUER in the respective Wrangler configurations.
+This is an intentionally narrow first release. Arbitrary Odoo model/method execution and server-side Python are not exposed. Field and domain policies live in `src/lib/policy.ts`.
 
-## Setup
-Requirements: Cloudflare Workers, D1, KV, Access, a Cloudflare-managed domain, Node.js 24+, and an Odoo bot user with least-privilege access.
+## Architecture
 
-1. Install dependencies with npm install.
-2. Create the D1 database with wrangler d1 create odoo-gateway and the OAuth KV namespace with wrangler kv namespace create OAUTH_KV.
-3. Copy the D1 ID to wrangler.jsonc and the KV namespace ID to wrangler.auth.jsonc.
-4. Set a unique 32-byte key as CREDENTIAL_ENCRYPTION_KEY using wrangler secret put. Generate it with openssl rand -hex 32. Never commit it or .dev.vars.
-5. Apply migrations with npm run db:migrate:remote.
-6. Deploy the authorization Worker first with npm run deploy:auth, then deploy the MCP/console Worker with npm run deploy.
+The deployment uses two Workers and a D1 database:
 
-Add an Odoo connection in the console. Its HTTPS hostname must be explicitly listed in ODOO_HOST_ALLOWLIST. API keys are encrypted before D1 storage and never returned to the browser.
+1. **Authorization Worker** — OAuth issuer, client registration, consent, token issuance, and revocation.
+2. **Resource Worker** — validates resource-bound tokens, serves the MCP endpoint, enforces scopes and tool policy, and calls Odoo.
+3. **Admin console** — Access-protected interface for Odoo connections, approvals, and gateway activity.
+4. **D1 and KV** — D1 stores tenant-scoped connection metadata, encrypted credentials, pending approvals, and audit events; KV stores OAuth Provider state.
 
-## Odoo API compatibility
-Odoo 19+ uses JSON-2. The Odoo external API is plan-dependent; its documentation states that JSON-2 API access requires the Custom plan and API keys have a maximum three-month lifetime: https://www.odoo.com/documentation/19.0/developer/reference/external_api.html. Compatible older deployments can use request-scoped legacy JSON-RPC sessions.
+See [docs/architecture.md](docs/architecture.md) for request flows and trust boundaries.
 
-## Telemetry
-The dashboard reports gateway-observed tool requests, outcomes, latency and approval activity. It does not invent model token counts, AI provider names or token costs; those require trusted telemetry from the MCP client or provider.
+### Hostname layout
 
-## Development
-Run npm run typecheck and npm test. CI checks type safety and unit tests on pull requests.
+| Hostname | Purpose | Access configuration |
+|---|---|---|
+| `mcp.example.com` | MCP resource endpoint | OAuth bearer token; no interactive Access gate |
+| `auth.example.com` | OAuth issuer and consent page | Protect only `/authorize` with Access |
+| `console.example.com` | Admin console and API | Protect the full hostname with Access |
 
-## Current V2 boundaries
-Team invitations and workspace RBAC, additional Odoo model catalogues, key rewrapping/automatic rotation, exactly-once distributed writes and AI token accounting are future milestones. The current workspace isolation model maps one Cloudflare Access identity to one workspace. Add capabilities behind explicit policy, tests and migrations.
+Use separate Cloudflare Access application audiences for the console and authorization page.
 
-MIT License. See LICENSE.
-## Validate before deployment
+## Validate locally — no real Odoo credentials
 
-The repository includes a configuration doctor and mock Odoo contract tests. No live Odoo API key is needed to run them.
+Requirements: Node.js 24+, npm, and a supported local environment for Cloudflare Workers testing.
 
-    npm install
-    npm run doctor
-    npm run check
+```bash
+git clone https://github.com/skjabedulhaque/odoo-cloudflare-mcp.git
+cd odoo-cloudflare-mcp
+npm install
 
-Before deploying to your own Cloudflare account, configure D1, the OAuth KV namespace, Access audiences, custom hostnames, the encryption Worker Secret and ODOO_HOST_ALLOWLIST, then run:
+# Validate the repository's Wrangler configuration template
+npm run doctor
 
-    npm run doctor:strict
-    npm run deploy:stack
+# Run all local checks: typecheck, mocked Odoo tests,
+# local Workerd/D1 tests, and both Worker dry-run builds
+npm run check
+```
 
-The dry-run build bundles both Workers without publishing them. The GitHub Actions workflow runs this along with TypeScript and mock Odoo tests.
+The test suites use synthetic values only. They verify request construction, JSON-2 and legacy RPC adapter behaviour, rejection cases, the actual Worker entry point, the D1 migration, readiness checks, and whether both Workers can be bundled.
 
-See [docs/testing.md](./docs/testing.md) for offline coverage and the live check a repository user performs with their own Odoo. The console's **Test connection** button validates that user's actual Odoo endpoint and read permissions. No real Odoo credentials are committed or used by CI.
+Read [docs/testing.md](docs/testing.md) for detailed test coverage and troubleshooting.
 
+## Deploy your own gateway
 
-## Runtime readiness
+A repository user supplies their own Cloudflare resources and Odoo connection:
 
-The public `/health` endpoint is a liveness check. `/health/ready` also checks required runtime bindings, Access configuration, the encryption-key format, the Odoo hostname allowlist and a D1 query. It reports only boolean check results, not configuration or secret values. A 503 means the deployment still needs configuration; it does not contact Odoo.
+1. Create the D1 database and OAuth KV namespace.
+2. Configure the MCP, authorization, and console hostnames.
+3. Set the Cloudflare Access team domain and separate Access audiences.
+4. Add exact Odoo DNS hostnames to `ODOO_HOST_ALLOWLIST`.
+5. Store a unique 32-byte `CREDENTIAL_ENCRYPTION_KEY` as a Worker Secret. Do not put it in plain Wrangler variables or commit it.
+6. Run the strict configuration check and deploy the authorization Worker before the resource Worker.
 
+```bash
+npm run doctor:strict
+npm run deploy:stack
+```
 
-## Cloudflare runtime tests
+After deployment, open `/health/ready`. This checks runtime configuration and D1 availability; it does not contact Odoo.
 
-In addition to the fast Node.js unit suite, `npm run test:worker` starts the actual Worker entry point in Cloudflare's local workerd/Miniflare runtime, applies the repository D1 migration to a disposable local D1 database, and checks liveness and readiness routes with synthetic bindings. `npm run check` and GitHub Actions run both suites plus dry-run bundles for both Workers. These tests do not use a real Odoo instance or account credentials.
+Then add the user's own Odoo connection in the console and select **Test connection**. That live check uses the supplied credentials and requests a limited partner read. It validates that specific Odoo instance, bot-user permissions, API mode, and network path.
+
+### Odoo API compatibility
+
+- **Odoo 19+**: JSON-2. External API availability depends on the Odoo plan; consult the [official Odoo external API documentation](https://www.odoo.com/documentation/19.0/developer/reference/external_api.html).
+- **Older compatible deployments**: legacy JSON-RPC. Session cookies are created per request and are not shared between calls.
+
+Use a dedicated Odoo bot account with the minimum required permissions. Rotate Odoo API keys according to Odoo's current documentation.
+
+## Security
+
+Please do not report vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md) and use GitHub's private vulnerability reporting where available.
+
+Security-related implementation details are documented in [docs/architecture.md](docs/architecture.md). Never paste API keys, OAuth tokens, Access JWTs, customer records, or unredacted production logs into issues or pull requests.
+
+## Current limitations
+
+This release is a constrained gateway foundation, not a complete implementation of every Odoo application:
+
+- The initial model catalogue is limited to partners and CRM leads.
+- The current workspace mapping isolates one Cloudflare Access identity per workspace; organization invitations and team RBAC are not yet implemented.
+- Approval is a human confirmation flow, not yet a two-person separation-of-duties system.
+- Odoo and D1 cannot share a distributed transaction. A Worker interruption after Odoo commits but before D1 records completion can require manual reconciliation; exactly-once writes are not claimed.
+- AI model token/cost accounting is not included. The dashboard reports gateway-observed requests, outcomes, and latency.
+
+## Contributing
+
+Issues and pull requests are welcome. Before proposing a substantial change, read [CONTRIBUTING.md](CONTRIBUTING.md). Security-sensitive changes should include negative tests and explain their trust-boundary impact.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
