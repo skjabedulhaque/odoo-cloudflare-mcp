@@ -10,6 +10,8 @@ type WorkerTestBindings = Env & {
 
 const bindings = env as unknown as WorkerTestBindings;
 
+type HandlerEnv = Parameters<typeof worker.fetch>[1];
+
 const runtimeEnv = {
   DB: bindings.DB,
   ASSETS: {
@@ -26,7 +28,7 @@ const runtimeEnv = {
   CF_ACCESS_AUD_CONSOLE: "integration-console-audience",
   CF_ACCESS_AUD_AUTH: "integration-auth-audience",
   CREDENTIAL_ENCRYPTION_KEY: "a".repeat(64),
-} as unknown as Env;
+} as unknown as HandlerEnv;
 
 async function invoke(path: string): Promise<Response> {
   return worker.fetch(
@@ -89,7 +91,7 @@ describe("Cloudflare Worker runtime", () => {
     const unsafeEnv = {
       ...runtimeEnv,
       ODOO_HOST_ALLOWLIST: "*.integration.test",
-    } as Env;
+    } as HandlerEnv;
     const response = await worker.fetch(
       new Request("https://mcp.integration.test/health/ready"),
       unsafeEnv,
