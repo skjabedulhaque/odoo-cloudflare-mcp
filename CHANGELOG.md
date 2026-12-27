@@ -11,3 +11,13 @@
 - Add the operations console and CI baseline.
 
 This release has a constrained tool catalogue. Not every legacy tool has been ported.
+
+## 2.0.1 — Self-validating developer release
+
+- Add configuration doctor for Worker routes, bindings, domains, Access audiences and Odoo hostname allowlists.
+- Add deterministic mock Odoo JSON-2 and legacy JSON-RPC contract tests.
+- Add Cloudflare workerd integration tests for the Worker entry point, local D1 migrations and readiness endpoint.
+- Add two-Worker Wrangler dry-run build to the developer check and CI pipeline.
+- Show decrypted approval proposal details to the authenticated workspace console before enabling approval.
+- Improve readiness checks, legacy session ID validation and safe error responses.
+- Preserve Odoo reverse-proxy base paths and reject malformed host allowlists.

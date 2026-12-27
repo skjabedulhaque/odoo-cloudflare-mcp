@@ -60,3 +60,29 @@ Run npm run typecheck and npm test. CI checks type safety and unit tests on pull
 Team invitations and workspace RBAC, additional Odoo model catalogues, key rewrapping/automatic rotation, exactly-once distributed writes and AI token accounting are future milestones. The current workspace isolation model maps one Cloudflare Access identity to one workspace. Add capabilities behind explicit policy, tests and migrations.
 
 MIT License. See LICENSE.
+## Validate before deployment
+
+The repository includes a configuration doctor and mock Odoo contract tests. No live Odoo API key is needed to run them.
+
+    npm install
+    npm run doctor
+    npm run check
+
+Before deploying to your own Cloudflare account, configure D1, the OAuth KV namespace, Access audiences, custom hostnames, the encryption Worker Secret and ODOO_HOST_ALLOWLIST, then run:
+
+    npm run doctor:strict
+    npm run deploy:stack
+
+The dry-run build bundles both Workers without publishing them. The GitHub Actions workflow runs this along with TypeScript and mock Odoo tests.
+
+See [docs/testing.md](./docs/testing.md) for offline coverage and the live check a repository user performs with their own Odoo. The console's **Test connection** button validates that user's actual Odoo endpoint and read permissions. No real Odoo credentials are committed or used by CI.
+
+
+## Runtime readiness
+
+The public `/health` endpoint is a liveness check. `/health/ready` also checks required runtime bindings, Access configuration, the encryption-key format, the Odoo hostname allowlist and a D1 query. It reports only boolean check results, not configuration or secret values. A 503 means the deployment still needs configuration; it does not contact Odoo.
+
+
+## Cloudflare runtime tests
+
+In addition to the fast Node.js unit suite, `npm run test:worker` starts the actual Worker entry point in Cloudflare's local workerd/Miniflare runtime, applies the repository D1 migration to a disposable local D1 database, and checks liveness and readiness routes with synthetic bindings. `npm run check` and GitHub Actions run both suites plus dry-run bundles for both Workers. These tests do not use a real Odoo instance or account credentials.
