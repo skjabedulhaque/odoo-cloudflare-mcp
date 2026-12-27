@@ -8,8 +8,9 @@ import { WorkerEntrypoint, env as cloudflareEnv } from "cloudflare:workers";
 import { getAccessIdentity } from "./access";
 import type { Env } from "../types";
 
-const issuer = cloudflareEnv.ISSUER || "https://auth.example.com";
-const mcpResource = cloudflareEnv.MCP_SERVER_URL || "https://mcp.example.com/mcp";
+const authEnv = cloudflareEnv as unknown as Env;
+const issuer = authEnv.ISSUER || "https://auth.example.com";
+const mcpResource = authEnv.MCP_SERVER_URL || "https://mcp.example.com/mcp";
 const supportedScopes = ["odoo:read", "odoo:write", "offline_access"];
 
 const authorizationServer = new OAuthAuthorizationServer<Env>({

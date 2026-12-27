@@ -30,6 +30,18 @@ async function requireScope(identity: AuthProps, toolName: string, scope: string
   }
 }
 
+async function bestEffortAudit(event: Parameters<typeof writeAudit>[1]): Promise<void> {
+  try {
+    await writeAudit(runtime, event);
+  } catch {
+    console.error(JSON.stringify({
+      event: "audit_write_failed",
+      tool: event.toolName,
+      status: event.status,
+    }));
+  }
+}
+
 async function getConnection(identity: AuthProps, id: string): Promise<OdooConnection> {
   const connection = await runtime.DB.prepare(
     `SELECT id, tenant_id, label, base_url, database_name, username, api_mode,
@@ -59,7 +71,7 @@ async function invokeRead(
     const result = await callOdoo(connection, credential, model, method, args, kwargs);
     await runtime.DB.prepare("UPDATE odoo_connections SET last_used_at = datetime('now') WHERE id = ? AND tenant_id = ?")
       .bind(connection.id, identity.tenantId).run();
-    await writeAudit(runtime, {
+    await bestEffortAudit({
       tenantId: identity.tenantId, userId: identity.userId, connectionId: connection.id,
       toolName, operation: method, status: "success", latencyMs: Date.now() - started,
     });
@@ -100,6 +112,7 @@ export function createGatewayMcpServer(): McpServer {
     "odoo_list_connections",
     { description: "List active Odoo connections visible to the authenticated tenant. Secrets are never returned." },
     async () => {
+      await requireScope(identity, "odoo_list_connections", "odoo:read");
       const rows = await runtime.DB.prepare(
         `SELECT id, label, base_url, database_name, api_mode, status, last_used_at, created_at
            FROM odoo_connections WHERE tenant_id = ? AND status = 'active'
@@ -182,7 +195,7 @@ export function createGatewayMcpServer(): McpServer {
          VALUES (?, ?, ?, ?, 'odoo.update', ?, ?, ?, 'pending', ?)`
       ).bind(approvalId, identity.tenantId, connectionId, identity.userId, sealedPayload, summary, reason, expiresAt).run();
 
-      await writeAudit(runtime, {
+      await bestEffortAudit({
         tenantId: identity.tenantId, userId: identity.userId, connectionId,
         toolName: "odoo_request_update", operation: "approval_request",
         status: "pending", recordRef: recordIds.join(","),

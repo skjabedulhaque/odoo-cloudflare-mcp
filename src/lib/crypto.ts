@@ -9,12 +9,17 @@ function encodeBase64(value: Uint8Array): string {
   return btoa(raw);
 }
 
-function parseEncryptionKey(material: string): Uint8Array {
+function parseEncryptionKey(material: string): Uint8Array<ArrayBuffer> {
   const normalized = material.trim();
   if (!/^[a-fA-F0-9]{64}$/.test(normalized)) {
     throw new Error("CREDENTIAL_ENCRYPTION_KEY must be 64 hexadecimal characters (32 bytes).");
   }
-  return Uint8Array.from(normalized.match(/.{2}/g)!, (byte) => parseInt(byte, 16));
+  const bytes = new ArrayBuffer(32);
+  const view = new Uint8Array(bytes);
+  normalized.match(/.{2}/g)!.forEach((byte, index) => {
+    view[index] = parseInt(byte, 16);
+  });
+  return view;
 }
 
 async function importAesKey(material: string, usage: KeyUsage[]): Promise<CryptoKey> {
