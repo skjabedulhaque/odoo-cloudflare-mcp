@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "odoo-mcp-auth",
+  "main": "src/auth/index.ts",
+  "compatibility_date": "2026-12-28",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "auth.example.com", "custom_domain": true }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "REPLACE_WITH_OAUTH_KV_NAMESPACE_ID"
+    }
+  ],
+  "vars": {
+    "ISSUER": "https://auth.example.com",
+    "MCP_SERVER_URL": "https://mcp.example.com/mcp",
+    "CF_ACCESS_TEAM_DOMAIN": "YOUR-TEAM.cloudflareaccess.com",
+    "CF_ACCESS_AUD_AUTH": "REPLACE_WITH_AUTH_AUTHORIZE_ACCESS_AUD"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}
