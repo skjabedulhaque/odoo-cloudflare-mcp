@@ -1,35 +1,39 @@
 {
-  "name": "odoo-cloudflare-mcp",
-  "version": "1.0.0",
-  "description": "MCP Server to manage any Odoo website from Claude.ai via Model Context Protocol",
+  "name": "odoo-mcp-gateway",
+  "version": "2.0.0",
+  "private": false,
+  "description": "A Cloudflare-native, OAuth-protected and policy-driven MCP gateway for Odoo.",
   "type": "module",
-  "main": "server.js",
+  "main": "src/index.ts",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "wrangler dev",
+    "dev:auth": "wrangler dev --config wrangler.auth.jsonc --port 8788",
+    "deploy": "wrangler deploy",
+    "deploy:auth": "wrangler deploy --config wrangler.auth.jsonc",
+    "db:migrate:local": "wrangler d1 migrations apply odoo-gateway --local",
+    "db:migrate:remote": "wrangler d1 migrations apply odoo-gateway --remote",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
-  "keywords": [
-    "odoo",
-    "mcp",
-    "claude",
-    "model-context-protocol",
-    "ai",
-    "cloudflare",
-    "cms",
-    "blog"
-  ],
-  "author": "SK Jabedul Haque <skjabedulhaque@gmail.com>",
+  "engines": { "node": ">=24" },
+  "dependencies": {
+    "@cloudflare/workers-oauth-provider": "^1.5.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "^0.20.1",
+    "jose": "^6.1.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "*",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.52.0"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/skjabedulhaque/odoo-cloudflare-mcp"
   },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
-    "express": "^4.19.2",
-    "zod": "^3.23.8"
-  },
-  "engines": {
-    "node": ">=18"
-  }
+  "keywords": ["odoo", "mcp", "model-context-protocol", "cloudflare-workers", "oauth", "security", "gateway"]
 }

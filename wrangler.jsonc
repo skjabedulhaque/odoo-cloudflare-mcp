@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "odoo-mcp-gateway",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "mcp.example.com", "custom_domain": true },
+    { "pattern": "console.example.com", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./public/",
+    "binding": "ASSETS",
+    "run_worker_first": ["/mcp*", "/api/*", "/health", "/.well-known/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "odoo-gateway",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "services": [
+    {
+      "binding": "AUTH_SERVER",
+      "service": "odoo-mcp-auth",
+      "entrypoint": "AuthServer"
+    }
+  ],
+  "vars": {
+    "MCP_SERVER_URL": "https://mcp.example.com/mcp",
+    "AUTH_SERVER_URL": "https://auth.example.com",
+    "GATEWAY_HOSTS": "mcp.example.com,console.example.com",
+    "ODOO_HOST_ALLOWLIST": "",
+    "CF_ACCESS_TEAM_DOMAIN": "YOUR-TEAM.cloudflareaccess.com",
+    "CF_ACCESS_AUD_CONSOLE": "REPLACE_WITH_CONSOLE_ACCESS_AUD"
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}

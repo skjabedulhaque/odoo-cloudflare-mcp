@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#0c1730">
+<title>Odoo MCP Gateway · Control Plane</title>
+<meta name="description" content="Security and operations control plane for your Odoo MCP Gateway.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css">
+<script defer src="/app.js"></script>
+</head><body>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="#dashboard"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23 15.8 5l5.3 8.8L26 6l2 3.3L21 22l-5.2-8.7L9 24z" fill="currentColor"/><circle cx="24.5" cy="25" r="3" fill="#58d9cc"/></svg></span><span><b>ODOO</b><small>MCP GATEWAY</small></span></a>
+<div class="workspace-label">WORKSPACE</div>
+<nav class="side-nav" aria-label="Main navigation">
+<a class="nav-link active" href="#dashboard" data-page="dashboard"><span class="nav-icon">▦</span>Overview</a>
+<a class="nav-link" href="#connections" data-page="connections"><span class="nav-icon">◈</span>Connections <span class="nav-count" id="connection-count">0</span></a>
+<a class="nav-link" href="#approvals" data-page="approvals"><span class="nav-icon">⌁</span>Approvals <span class="nav-count pending-count" id="approval-count">0</span></a>
+<a class="nav-link" href="#activity" data-page="activity"><span class="nav-icon">◷</span>Request explorer</a></nav>
+<div class="sidebar-rule"></div><div class="workspace-label">GOVERNANCE</div>
+<div class="side-note"><span class="status-dot"></span><span><b>Policy engine</b><small>Enforced on every tool call</small></span></div>
+<div class="side-note"><span class="status-dot teal"></span><span><b>Credential vault</b><small>AES-256-GCM encrypted</small></span></div>
+<div class="sidebar-bottom"><div class="plan-card"><span class="plan-icon">✦</span><b>Gateway protection</b><p>OAuth scopes, tenant isolation and approval-gated writes are enabled.</p><span class="plan-status">SECURITY BASELINE ACTIVE</span></div>
+<div class="profile"><div class="avatar" id="avatar">GM</div><span><b>Workspace owner</b><small>Cloudflare Access identity</small></span><span class="profile-menu">···</span></div></div>
+</aside>
+<main class="main-panel">
+<header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Open navigation">☰</button><div class="breadcrumbs"><span>Control plane</span><i>/</i><b id="crumb-current">Overview</b></div>
+<div class="top-actions"><span class="environment"><span class="status-dot"></span>PROTECTED ENVIRONMENT</span><select id="date-range" aria-label="Analytics range"><option value="7">Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select><button class="icon-button" id="refresh" aria-label="Refresh dashboard" title="Refresh">↻</button><div class="avatar avatar-small">GM</div></div></header>
+<section class="content">
+<div class="page-heading"><div><div class="eyebrow">GATEWAY INTELLIGENCE</div><h1 id="page-title">Gateway overview</h1><p id="page-subtitle">Operational health, security posture and request activity across your Odoo connections.</p></div><div class="heading-actions"><span class="live-pill"><span class="pulse"></span>LIVE DATA</span><button class="primary-button" id="new-connection"><span>＋</span> New connection</button></div></div>
+<div class="notice-bar" id="notice-bar" hidden><span class="notice-symbol">!</span><span id="notice-text"></span><button id="notice-close" aria-label="Dismiss notice">×</button></div>
+<section class="page-view active" id="view-dashboard" data-view="dashboard">
+<div class="stat-grid">
+<article class="stat-card"><div class="stat-top"><span>Tool requests</span><span class="stat-symbol blue">↗</span></div><div class="stat-value" id="metric-requests">—</div><div class="stat-foot"><span class="muted">Selected period</span><span class="tiny-chip neutral" id="period-label">7 DAYS</span></div></article>
+<article class="stat-card"><div class="stat-top"><span>Success rate</span><span class="stat-symbol green">✓</span></div><div class="stat-value" id="metric-success">—</div><div class="stat-foot"><span class="trend-good">Successful tool calls</span><span class="muted" id="metric-success-detail">—</span></div></article>
+<article class="stat-card"><div class="stat-top"><span>Blocked / failed</span><span class="stat-symbol orange">⊘</span></div><div class="stat-value" id="metric-failures">—</div><div class="stat-foot"><span class="muted">Policy denials and errors</span><span class="tiny-chip neutral">AUDITED</span></div></article>
+<article class="stat-card"><div class="stat-top"><span>Average latency</span><span class="stat-symbol purple">◷</span></div><div class="stat-value" id="metric-latency">—</div><div class="stat-foot"><span class="muted">Gateway-to-Odoo round trip</span><span class="tiny-chip neutral">MS</span></div></article>
+</div>
+<div class="dashboard-grid">
+<article class="panel chart-panel wide-panel"><div class="panel-heading"><div><h2>Request volume</h2><p>Tool executions over time</p></div><span class="chart-legend"><i class="legend-dot aqua"></i>Requests <i class="legend-dot navy"></i>Successful</span></div><div class="chart-wrap" id="volume-chart"><div class="chart-loading">Loading request telemetry…</div></div></article>
+<article class="panel chart-panel"><div class="panel-heading"><div><h2>Response health</h2><p>Execution outcomes</p></div><button class="more-button" aria-label="Response health information">···</button></div><div class="health-content"><div class="donut-wrap" id="health-chart"><div class="donut-empty">—</div></div><div class="health-legend" id="health-legend"></div></div></article>
+<article class="panel chart-panel"><div class="panel-heading"><div><h2>Top tools</h2><p>Most frequently invoked operations</p></div><span class="small-label">USAGE</span></div><div class="tool-bars" id="tool-chart"><div class="chart-loading">Waiting for activity…</div></div></article>
+<article class="panel status-panel"><div class="panel-heading"><div><h2>Security posture</h2><p>Controls protecting this workspace</p></div><span class="secure-pill"><i></i>ENFORCED</span></div>
+<div class="security-list"><div><span class="security-icon">⌑</span><span><b>OAuth 2.1 authorization</b><small>Audience-bound MCP access tokens</small></span><em>ACTIVE</em></div><div><span class="security-icon">▣</span><span><b>Tenant data isolation</b><small>Connection and audit data scoped by tenant</small></span><em>ACTIVE</em></div><div><span class="security-icon">⌁</span><span><b>Approval-gated writes</b><small>Odoo updates require human review</small></span><em>ACTIVE</em></div><div><span class="security-icon">◇</span><span><b>Credential encryption</b><small>AES-256-GCM at rest in D1</small></span><em>ACTIVE</em></div></div></article>
+</div>
+<article class="panel activity-panel"><div class="panel-heading"><div><h2>Recent activity</h2><p>Latest audited tool executions and approvals</p></div><a class="text-link" href="#activity">View request explorer ↗</a></div><div class="table-scroll"><table><thead><tr><th>OPERATION</th><th>TOOL</th><th>STATUS</th><th>LATENCY</th><th>TIME</th></tr></thead><tbody id="recent-activity"><tr><td colspan="5" class="empty-row">No gateway activity recorded yet.</td></tr></tbody></table></div></article>
+</section>
+<section class="page-view" id="view-connections" data-view="connections"><div class="section-intro"><div><h2>Odoo connections</h2><p>Tenant-scoped endpoints and encrypted API credentials. Secrets are never displayed after creation.</p></div><button class="primary-button" id="new-connection-2">＋ Add Odoo connection</button></div><div class="connection-grid" id="connection-list"><div class="panel empty-state">No Odoo connections yet. Add a connection to start using the gateway.</div></div></section>
+<section class="page-view" id="view-approvals" data-view="approvals"><div class="section-intro"><div><h2>Write approvals</h2><p>Every MCP write request waits here for a human decision. Pending requests expire after 15 minutes.</p></div><span class="approval-policy">HUMAN-IN-THE-LOOP REQUIRED</span></div><div class="panel"><div class="table-scroll"><table><thead><tr><th>REQUEST</th><th>OPERATION</th><th>REQUESTED BY</th><th>EXPIRES</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="approval-list"><tr><td colspan="6" class="empty-row">No pending approvals.</td></tr></tbody></table></div></div></section>
+<section class="page-view" id="view-activity" data-view="activity"><div class="section-intro"><div><h2>Request explorer</h2><p>Auditable gateway events. Payloads, credentials and record contents are excluded from the event log.</p></div><span class="approval-policy">AUDIT TRAIL</span></div><div class="panel"><div class="table-scroll"><table><thead><tr><th>OPERATION</th><th>TOOL</th><th>STATUS</th><th>LATENCY</th><th>ERROR CODE</th><th>TIME</th></tr></thead><tbody id="event-list"><tr><td colspan="6" class="empty-row">No audit events found.</td></tr></tbody></table></div></div></section>
+<footer class="footer"><span>ODOO MCP GATEWAY <b>v2.0.0</b></span><span>Security-first integration infrastructure <i>·</i> <a href="https://github.com/skjabedulhaque/odoo-cloudflare-mcp" target="_blank" rel="noreferrer">Open source ↗</a></span></footer>
+</section></main></div>
+<dialog class="modal" id="connection-modal"><form id="connection-form" method="dialog"><div class="modal-heading"><div><div class="eyebrow">NEW INTEGRATION</div><h2>Connect an Odoo instance</h2><p>Credentials are encrypted before they are stored. Use a dedicated Odoo bot user with minimum permissions.</p></div><button class="close-modal" id="close-modal" type="button" aria-label="Close">×</button></div>
+<label>Connection name<input name="label" placeholder="Production ERP" required maxlength="80"></label><label>Odoo base URL<input name="baseUrl" type="url" placeholder="https://erp.example.com" required></label>
+<div class="form-row"><label>Database name<input name="databaseName" placeholder="odoo_production" required></label><label>Odoo bot username<input name="username" type="email" placeholder="gateway-bot@example.com" required></label></div>
+<label>API mode<select name="apiMode"><option value="json2">Odoo 19 · JSON-2</option><option value="legacy-jsonrpc">Odoo 16–18 · Legacy JSON-RPC</option></select></label><label>Odoo API key<input name="apiKey" type="password" placeholder="Paste API key (displayed only once)" required autocomplete="new-password"></label>
+<div class="form-warning">The Odoo hostname must be present in your server's <code>ODOO_HOST_ALLOWLIST</code>. Credentials are stored as AES-256-GCM ciphertext and never displayed again.</div>
+<div class="modal-actions"><button class="secondary-button" type="button" id="cancel-modal">Cancel</button><button class="primary-button" type="submit" id="save-connection">Save encrypted connection</button></div></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body></html>
