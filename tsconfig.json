@@ -9,7 +9,6 @@
       "DOM.Iterable"
     ],
     "types": [
-      "@cloudflare/workers-types",
       "vitest/globals"
     ],
     "strict": true,

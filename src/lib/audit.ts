@@ -14,9 +14,9 @@ export interface AuditInput {
 
 export async function writeAudit(env: Env, event: AuditInput): Promise<void> {
   await env.DB.prepare(
-    \`INSERT INTO audit_events
+    `INSERT INTO audit_events
       (id, tenant_id, user_id, connection_id, tool_name, operation, status, latency_ms, record_ref, error_code)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)\`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     crypto.randomUUID(),
     event.tenantId,

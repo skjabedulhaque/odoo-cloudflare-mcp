@@ -33,7 +33,7 @@ export function sanitizeFields(model: AllowedModel, fields: string[]): string[] 
   const selected = fields.length ? fields : ["id", "name"];
   if (selected.length > 20) throw new Error("A maximum of 20 fields can be requested.");
   for (const field of selected) {
-    if (!allowed.has(field)) throw new Error(\`Field "\${field}" is not allowed for \${model}.\`);
+    if (!allowed.has(field)) throw new Error(`Field "${field}" is not allowed for ${model}.`);
   }
   return [...new Set(selected)];
 }
@@ -90,7 +90,7 @@ export function validateWriteValues(model: AllowedModel, values: Record<string, 
   if (!entries.length || entries.length > 10) throw new Error("Provide between 1 and 10 fields.");
   const clean: Record<string, unknown> = {};
   for (const [key, value] of entries) {
-    if (!allowed.has(key)) throw new Error(\`Write access to field "\${key}" is not allowed.\`);
+    if (!allowed.has(key)) throw new Error(`Write access to field "${key}" is not allowed.`);
     if (!(value === null || ["string", "number", "boolean"].includes(typeof value))) {
       throw new Error("Only scalar field values are supported in the approval workflow.");
     }

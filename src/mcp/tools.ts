@@ -32,11 +32,11 @@ async function requireScope(identity: AuthProps, toolName: string, scope: string
 
 async function getConnection(identity: AuthProps, id: string): Promise<OdooConnection> {
   const connection = await runtime.DB.prepare(
-    \`SELECT id, tenant_id, label, base_url, database_name, username, api_mode,
+    `SELECT id, tenant_id, label, base_url, database_name, username, api_mode,
             credential_ciphertext, status, created_at, last_used_at
        FROM odoo_connections
       WHERE id = ? AND tenant_id = ? AND status = 'active'
-      LIMIT 1\`
+      LIMIT 1`
   ).bind(id, identity.tenantId).first<OdooConnection>();
   if (!connection) throw new Error("Active Odoo connection was not found in this tenant.");
   return connection;
@@ -101,9 +101,9 @@ export function createGatewayMcpServer(): McpServer {
     { description: "List active Odoo connections visible to the authenticated tenant. Secrets are never returned." },
     async () => {
       const rows = await runtime.DB.prepare(
-        \`SELECT id, label, base_url, database_name, api_mode, status, last_used_at, created_at
+        `SELECT id, label, base_url, database_name, api_mode, status, last_used_at, created_at
            FROM odoo_connections WHERE tenant_id = ? AND status = 'active'
-           ORDER BY created_at DESC\`
+           ORDER BY created_at DESC`
       ).bind(identity.tenantId).all();
       return asText(rows.results);
     },
@@ -177,9 +177,9 @@ export function createGatewayMcpServer(): McpServer {
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       await runtime.DB.prepare(
-        \`INSERT INTO pending_approvals
+        `INSERT INTO pending_approvals
           (id, tenant_id, connection_id, requested_by, action_type, payload_ciphertext, summary, reason, status, expires_at)
-         VALUES (?, ?, ?, ?, 'odoo.update', ?, ?, ?, 'pending', ?)\`
+         VALUES (?, ?, ?, ?, 'odoo.update', ?, ?, ?, 'pending', ?)`
       ).bind(approvalId, identity.tenantId, connectionId, identity.userId, sealedPayload, summary, reason, expiresAt).run();
 
       await writeAudit(runtime, {

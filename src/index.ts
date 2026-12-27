@@ -109,11 +109,11 @@ async function getTenantConnection(
   connectionId: string,
 ): Promise<OdooConnection | null> {
   return workerEnv.DB.prepare(
-    \`SELECT id, tenant_id, label, base_url, database_name, username, api_mode,
+    `SELECT id, tenant_id, label, base_url, database_name, username, api_mode,
             credential_ciphertext, status, created_at, last_used_at
        FROM odoo_connections
       WHERE id = ? AND tenant_id = ?
-      LIMIT 1\`
+      LIMIT 1`
   ).bind(connectionId, tenantId).first<OdooConnection>();
 }
 
@@ -146,31 +146,31 @@ async function dashboardApi(request: Request, workerEnv: Env): Promise<Response>
     const since = new Date(Date.now() - days * 86_400_000).toISOString();
     const [summary, timeline, tools, statuses, recent] = await Promise.all([
       workerEnv.DB.prepare(
-        \`SELECT COUNT(*) AS total,
+        `SELECT COUNT(*) AS total,
           SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successes,
           SUM(CASE WHEN status IN ('blocked','error') THEN 1 ELSE 0 END) AS failures,
           SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
           AVG(latency_ms) AS avg_latency
-         FROM audit_events WHERE tenant_id = ? AND created_at >= ?\`
+         FROM audit_events WHERE tenant_id = ? AND created_at >= ?`
       ).bind(tenantId, since).first<Record<string, number>>(),
       workerEnv.DB.prepare(
-        \`SELECT strftime('%Y-%m-%d', created_at) AS day, COUNT(*) AS requests,
+        `SELECT strftime('%Y-%m-%d', created_at) AS day, COUNT(*) AS requests,
           SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS successes,
           SUM(CASE WHEN status IN ('blocked','error') THEN 1 ELSE 0 END) AS failures
          FROM audit_events WHERE tenant_id = ? AND created_at >= ?
-         GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY day ASC\`
+         GROUP BY strftime('%Y-%m-%d', created_at) ORDER BY day ASC`
       ).bind(tenantId, since).all(),
       workerEnv.DB.prepare(
-        \`SELECT tool_name AS name, COUNT(*) AS count FROM audit_events
-         WHERE tenant_id = ? AND created_at >= ? GROUP BY tool_name ORDER BY count DESC LIMIT 8\`
+        `SELECT tool_name AS name, COUNT(*) AS count FROM audit_events
+         WHERE tenant_id = ? AND created_at >= ? GROUP BY tool_name ORDER BY count DESC LIMIT 8`
       ).bind(tenantId, since).all(),
       workerEnv.DB.prepare(
-        \`SELECT status AS name, COUNT(*) AS count FROM audit_events
-         WHERE tenant_id = ? AND created_at >= ? GROUP BY status\`
+        `SELECT status AS name, COUNT(*) AS count FROM audit_events
+         WHERE tenant_id = ? AND created_at >= ? GROUP BY status`
       ).bind(tenantId, since).all(),
       workerEnv.DB.prepare(
-        \`SELECT id, tool_name, operation, status, latency_ms, error_code, created_at
-         FROM audit_events WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 50\`
+        `SELECT id, tool_name, operation, status, latency_ms, error_code, created_at
+         FROM audit_events WHERE tenant_id = ? ORDER BY created_at DESC LIMIT 50`
       ).bind(tenantId).all(),
     ]);
     const total = Number(summary?.total ?? 0);
@@ -194,8 +194,8 @@ async function dashboardApi(request: Request, workerEnv: Env): Promise<Response>
 
   if (path === "/api/connections" && request.method === "GET") {
     const rows = await workerEnv.DB.prepare(
-      \`SELECT id, label, base_url, database_name, api_mode, status, last_used_at, created_at
-         FROM odoo_connections WHERE tenant_id = ? ORDER BY created_at DESC\`
+      `SELECT id, label, base_url, database_name, api_mode, status, last_used_at, created_at
+         FROM odoo_connections WHERE tenant_id = ? ORDER BY created_at DESC`
     ).bind(tenantId).all();
     return json({ connections: rows.results });
   }
@@ -212,9 +212,9 @@ async function dashboardApi(request: Request, workerEnv: Env): Promise<Response>
     const connectionId = crypto.randomUUID();
     const encrypted = await encryptSecret(body.data.apiKey, workerEnv.CREDENTIAL_ENCRYPTION_KEY);
     await workerEnv.DB.prepare(
-      \`INSERT INTO odoo_connections
+      `INSERT INTO odoo_connections
         (id, tenant_id, label, base_url, database_name, username, api_mode, credential_ciphertext, write_mode, status, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approval', 'active', ?)\`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'approval', 'active', ?)`
     ).bind(
       connectionId, tenantId, body.data.label, baseUrl, body.data.databaseName,
       body.data.username, body.data.apiMode, encrypted, identity.subject,
@@ -264,9 +264,9 @@ async function dashboardApi(request: Request, workerEnv: Env): Promise<Response>
 
   if (path === "/api/approvals" && request.method === "GET") {
     const rows = await workerEnv.DB.prepare(
-      \`SELECT id, connection_id, requested_by, action_type, summary, reason, status, expires_at, created_at
+      `SELECT id, connection_id, requested_by, action_type, summary, reason, status, expires_at, created_at
          FROM pending_approvals WHERE tenant_id = ?
-         ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 50\`
+         ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC LIMIT 50`
     ).bind(tenantId).all();
     return json({ approvals: rows.results });
   }
@@ -275,8 +275,8 @@ async function dashboardApi(request: Request, workerEnv: Env): Promise<Response>
   if (approvalAction && request.method === "POST") {
     const [, approvalId, decision] = approvalAction;
     const approval = await workerEnv.DB.prepare(
-      \`SELECT id, connection_id, requested_by, payload_ciphertext, summary, status, expires_at
-         FROM pending_approvals WHERE id = ? AND tenant_id = ? LIMIT 1\`
+      `SELECT id, connection_id, requested_by, payload_ciphertext, summary, status, expires_at
+         FROM pending_approvals WHERE id = ? AND tenant_id = ? LIMIT 1`
     ).bind(approvalId, tenantId).first<{
       id: string; connection_id: string; requested_by: string; payload_ciphertext: string;
       summary: string; status: string; expires_at: string;
