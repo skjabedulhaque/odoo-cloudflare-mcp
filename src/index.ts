@@ -28,6 +28,24 @@ const connectionSchema = z.object({
   apiMode: z.enum(["json2", "legacy-jsonrpc"]),
 });
 
+const hostnames = (cloudflareEnv.GATEWAY_HOSTS ?? "")
+  .split(",")
+  .map((host) => host.trim())
+  .filter(Boolean);
+
+// Construct the request handler once at module scope. Its factory still creates
+// a fresh McpServer per request, avoiding shared protocol state.
+const mcpHandler = createMcpHandler(createGatewayMcpServer, {
+  route: "/mcp",
+  legacy: "stateless",
+  allowedHostnames: hostnames,
+  allowedOriginHostnames: hostnames,
+  corsOptions: false,
+  onerror(error) {
+    console.error(JSON.stringify({ event: "mcp_error", message: error.message }));
+  },
+});
+
 const oauthResource = new OAuthResourceServer<RuntimeEnv, AuthProps>({
   resourceMetadata: {
     resource: cloudflareEnv.MCP_SERVER_URL,
@@ -40,17 +58,6 @@ const oauthResource = new OAuthResourceServer<RuntimeEnv, AuthProps>({
       if (!context.auth.scope.includes("odoo:read")) {
         return insufficientScope(context.auth, ["odoo:read"]);
       }
-      const hostnames = workerEnv.GATEWAY_HOSTS.split(",").map((host) => host.trim()).filter(Boolean);
-      const mcpHandler = createMcpHandler(createGatewayMcpServer, {
-        route: "/mcp",
-        legacy: "stateless",
-        allowedHostnames: hostnames,
-        allowedOriginHostnames: hostnames,
-        corsOptions: false,
-        onerror(error) {
-          console.error(JSON.stringify({ event: "mcp_error", message: error.message }));
-        },
-      });
       return mcpHandler(request, workerEnv, context);
     },
   },

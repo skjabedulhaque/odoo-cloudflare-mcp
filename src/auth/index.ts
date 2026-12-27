@@ -32,7 +32,7 @@ function renderConsent(details: ConsentDescription, handle: string): string {
     : "This client registered its own name; the name is not independently verified.";
   const scopes = details.scope.map((scope) => {
     const safe = escapeHtml(scope);
-    const checked = scope === "odoo:read" ? " checked" : " checked";
+    const checked = scope === "odoo:read" ? " checked" : "";
     const description = scope === "odoo:read"
       ? "Read approved Odoo partner and CRM data"
       : scope === "odoo:write"
