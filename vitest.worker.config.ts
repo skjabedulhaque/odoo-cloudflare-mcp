@@ -9,7 +9,7 @@ export default defineConfig({
     cloudflareTest({
       main: "./src/index.ts",
       miniflare: {
-        compatibilityDate: "2026-12-28",
+        compatibilityDate: "2026-12-20",
         compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
         d1Databases: ["DB"],
         bindings: {
