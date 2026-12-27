@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { env, exports } from "cloudflare:workers";
+import { env } from "cloudflare:workers";
+import worker from "../../src/index";
 import { applyD1Migrations, createExecutionContext } from "cloudflare:test";
 import type { Env } from "../../src/types";
 
@@ -28,7 +29,7 @@ const runtimeEnv = {
 } as unknown as Env;
 
 async function invoke(path: string): Promise<Response> {
-  return exports.default.fetch(
+  return worker.fetch(
     new Request("https://mcp.integration.test" + path),
     runtimeEnv,
     createExecutionContext(),
@@ -89,7 +90,7 @@ describe("Cloudflare Worker runtime", () => {
       ...runtimeEnv,
       ODOO_HOST_ALLOWLIST: "*.integration.test",
     } as Env;
-    const response = await exports.default.fetch(
+    const response = await worker.fetch(
       new Request("https://mcp.integration.test/health/ready"),
       unsafeEnv,
       createExecutionContext(),
