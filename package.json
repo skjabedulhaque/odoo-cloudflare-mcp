@@ -12,21 +12,23 @@
     "deploy:auth": "wrangler deploy --config wrangler.auth.jsonc",
     "db:migrate:local": "wrangler d1 migrations apply odoo-gateway --local",
     "db:migrate:remote": "wrangler d1 migrations apply odoo-gateway --remote",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "wrangler types && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "dependencies": {
     "@cloudflare/workers-oauth-provider": "^1.5.0",
-    "@modelcontextprotocol/server": "2.0.0",
-    "agents": "^0.20.1",
+    "@modelcontextprotocol/server": "2.6.0",
+    "agents": "0.38.1",
     "jose": "^6.1.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "*",
-    "typescript": "^5.9.3",
+    "@cloudflare/workers-types": "5.20261223.1",
+    "typescript": "^6.0.0",
     "vitest": "^3.2.4",
     "wrangler": "^4.52.0"
   },
@@ -35,5 +37,13 @@
     "type": "git",
     "url": "https://github.com/skjabedulhaque/odoo-cloudflare-mcp"
   },
-  "keywords": ["odoo", "mcp", "model-context-protocol", "cloudflare-workers", "oauth", "security", "gateway"]
+  "keywords": [
+    "odoo",
+    "mcp",
+    "model-context-protocol",
+    "cloudflare-workers",
+    "oauth",
+    "security",
+    "gateway"
+  ]
 }
